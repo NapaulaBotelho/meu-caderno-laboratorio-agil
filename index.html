@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório Ágil: Meu Caderno Kanban</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="icon" type="image/png" href="./imagem/logo-agil.png?v=2">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgLight: '#F8FAFC',
+                        brandBlue: '#1E3A8A',
+                        brandTeal: '#0D9488',
+                        brandTealLight: '#CCFBF1',
+                        accentOrange: '#EA580C',
+                        accentRed: '#DC2626',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #F8FAFC; color: #1E293B; font-family: 'Inter', sans-serif; }
+        .kanban-col { min-height: 300px; transition: background-color 0.2s; padding-bottom: 20px; }
+        .kanban-col.drag-over { background-color: #CCFBF1; border-radius: 0.5rem; }
+        .task-card { cursor: grab; transition: transform 0.1s; }
+        .task-card:active { cursor: grabbing; transform: scale(0.98); }
+        .dragging { opacity: 0.5; }
+        .board-container { overflow-x: auto; padding-bottom: 1rem; }
+        .board-grid { min-width: 900px; }
+        .wip-alert { animation: shake 0.4s ease-in-out; border-color: #DC2626 !important; background-color: #FEF2F2 !important; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .nav-tab { transition: all 0.2s; cursor: pointer; }
+        .nav-tab.active { background-color: #0D9488; color: white; font-weight: bold; }
+        .nav-tab:hover:not(.active) { background-color: #CCFBF1; color: #0D9488; }
+        .hidden-view { display: none; }
+        .active-view { display: block; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        
+        <header class="mb-8 border-b border-gray-200 pb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <img src="./imagem/logo-agil.png" alt="Logo Laboratório Ágil" class="h-14 w-14 object-contain">
+                <div>
+                    <span class="bg-gradient-to-r from-brandTeal to-brandBlue text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Dashboard Pro</span>
+                    <h1 class="text-3xl font-black text-brandBlue mt-1">Laboratório de Agilidade</h1>
+                    <p class="text-gray-600 mt-1">Ambiente de estudos e simulador prático de Kanban e Scrum.</p>
+                </div>
+            </div>
+            
+            <nav class="flex flex-wrap gap-2 bg-white p-1.5 rounded-xl border border-gray-200 shadow-sm self-start">
+                <button onclick="switchView('inicio')" id="tab-inicio" class="nav-tab active px-4 py-2.5 rounded-lg text-xs md:text-sm">🏠 Início</button>
+                <button onclick="switchView('scrum')" id="tab-scrum" class="nav-tab px-4 py-2.5 rounded-lg text-xs md:text-sm">⚡ Scrum</button>
+                <button onclick="switchView('kanban-guia')" id="tab-kanban-guia" class="nav-tab px-4 py-2.5 rounded-lg text-xs md:text-sm">📚 Guia Kanban</button>
+                <button onclick="switchView('kanban-simulador')" id="tab-kanban-simulador" class="nav-tab px-4 py-2.5 rounded-lg text-xs md:text-sm">🎮 Simulador Kanban</button>
+            </nav>
+        </header>
+
+        <main id="view-inicio" class="active-view max-w-5xl mx-auto">
+            
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 mb-8">
+                <h2 class="text-2xl font-black text-brandBlue mb-4">A Mentalidade Ágil (Agile Mindset)</h2>
+                <p class="text-gray-600 leading-relaxed mb-4">A agilidade não é apenas uma ferramenta ou um processo rígido, é uma <strong>cultura de adaptação, aprendizado contínuo e desenvolvimento pessoal</strong>. Ter uma mentalidade ágil significa focar em entregar valor, reduzir desperdícios e encarar erros ou feedbacks como grandes oportunidades de melhoria.</p>
+                <p class="text-gray-600 leading-relaxed mb-6">Pessoas com essa mentalidade colaboram mais, constroem um ambiente de segurança e não têm medo de corrigir a rota rapidamente quando a inspeção mostra que algo não está funcionando.</p>
+                
+                <h3 class="font-bold text-brandTeal border-b pb-2 mb-4 mt-8">Os 3 Pilares da Agilidade Empírica</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-blue-50 p-5 rounded-xl border border-blue-100">
+                        <h3 class="font-bold text-brandBlue">1. Transparência 👁️</h3>
+                        <p class="text-xs text-gray-600 mt-2">Todos sabem o que está acontecendo, quais são os problemas e os sucessos do projeto.</p>
+                    </div>
+                    <div class="bg-teal-50 p-5 rounded-xl border border-teal-100">
+                        <h3 class="font-bold text-brandBlue">2. Inspeção 🔍</h3>
+                        <p class="text-xs text-gray-600 mt-2">Avaliação constante do que está sendo feito para detectar desvios o quanto antes.</p>
+                    </div>
+                    <div class="bg-orange-50 p-5 rounded-xl border border-orange-100">
+                        <h3 class="font-bold text-brandBlue">3. Adaptação 🔄</h3>
+                        <p class="text-xs text-gray-600 mt-2">Corrigir a rota rapidamente quando a inspeção mostra que algo não está funcionando.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-brandBlue to-blue-800 p-8 rounded-2xl shadow-lg text-white mb-8">
+                <h2 class="text-2xl font-black mb-6">📜 Os 4 Valores do Manifesto Ágil</h2>
+                <p class="text-blue-100 text-sm mb-6">Criado em 2001, o Manifesto Ágil é o guia primordial de toda essa cultura. Ele dita que devemos valorizar os itens em destaque <strong>MAIS</strong> do que os itens secundários:</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white/10 p-5 rounded-xl border border-white/20 backdrop-blur-sm">
+                        <strong class="text-accentOrange block text-lg">1. Indivíduos e Interações</strong>
+                        <span class="text-sm text-blue-200">mais que processos e ferramentas.</span>
+                        <p class="text-xs mt-3 text-gray-300">As habilidades e capacidades individuais, somadas às do grupo, são as verdadeiras responsáveis pelo sucesso (e não ferramentas rígidas).</p>
+                    </div>
+                    <div class="bg-white/10 p-5 rounded-xl border border-white/20 backdrop-blur-sm">
+                        <strong class="text-accentOrange block text-lg">2. Produto em Funcionamento</strong>
+                        <span class="text-sm text-blue-200">mais que documentação abrangente.</span>
+                        <p class="text-xs mt-3 text-gray-300">É mais relevante entregar um resultado funcional e de valor para o negócio do que investir dezenas de horas em atas longas.</p>
+                    </div>
+                    <div class="bg-white/10 p-5 rounded-xl border border-white/20 backdrop-blur-sm">
+                        <strong class="text-accentOrange block text-lg">3. Colaboração com o Cliente</strong>
+                        <span class="text-sm text-blue-200">mais que negociação de contratos.</span>
+                        <p class="text-xs mt-3 text-gray-300">Criar uma parceria focada em resolver um problema em conjunto entrega muito mais valor do que relações engessadas.</p>
+                    </div>
+                    <div class="bg-white/10 p-5 rounded-xl border border-white/20 backdrop-blur-sm">
+                        <strong class="text-accentOrange block text-lg">4. Responder a Mudanças</strong>
+                        <span class="text-sm text-blue-200">mais que seguir um plano.</span>
+                        <p class="text-xs mt-3 text-gray-300">Planos nunca devem ser seguidos de forma cega; o aprendizado adquirido ao longo do caminho permite ajustar a rota para algo melhor.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-accentOrange">
+                <h3 class="text-xl font-black text-brandBlue mb-3">☂️ A Metáfora do "Guarda-Chuva" Ágil</h3>
+                <p class="text-sm text-gray-700 leading-relaxed">Pense na Agilidade como um grande guarda-chuva de valores e princípios (a <strong>mentalidade</strong> descrita acima). Debaixo desse guarda-chuva, abrigam-se os <strong>Frameworks e Métodos</strong> (as ferramentas para aplicar a teoria na prática de uma empresa). É exatamente aqui que entram o <strong>Scrum</strong> e o <strong>Kanban</strong>, que você poderá acessar e estudar nas próximas abas do nosso painel superior!</p>
+            </div>
+        </main>
+
+        <section id="view-scrum" class="hidden-view max-w-5xl mx-auto">
+             <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="text-4xl">⚡</span>
+                    <h2 class="text-2xl font-black text-brandBlue">O Framework Scrum</h2>
+                </div>
+                <p class="text-gray-600 leading-relaxed mb-6">Diferente do Kanban (que é um fluxo contínuo), o Scrum divide o trabalho em ciclos curtos e fixos chamados <strong>Sprints</strong>.</p>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="font-bold text-brandTeal border-b pb-2 mb-3">👥 Os 3 Papéis Oficiais</h3>
+                        <ul class="list-disc pl-5 text-sm text-gray-700 space-y-2">
+                            <li><strong>Product Owner (PO):</strong> O dono do produto. Define <em>o que</em> precisa ser feito.</li>
+                            <li><strong>Scrum Master:</strong> O facilitador. Ajuda o time e remove os obstáculos.</li>
+                            <li><strong>Developers:</strong> Quem realmente constrói o produto. Definem <em>como</em> será feito.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-kanban-guia" class="hidden-view max-w-5xl mx-auto">
+            
+            <div class="bg-gradient-to-r from-brandBlue to-blue-800 p-8 rounded-2xl shadow-lg text-white mb-8 relative overflow-hidden">
+                <div class="relative z-10">
+                    <span class="bg-accentOrange text-white text-xs font-black px-3 py-1 rounded-full uppercase tracking-widest mb-4 inline-block">A Regra de Ouro</span>
+                    <h2 class="text-3xl md:text-4xl font-black mb-2">"Pare de começar e comece a terminar."</h2>
+                    <p class="text-blue-100 text-lg max-w-2xl mt-4">O Kanban é um método visual de organização e gestão de tarefas usado para aumentar a eficiência, melhorar o fluxo e evitar a sobrecarga.</p>
+                </div>
+                <div class="absolute right-0 bottom-0 opacity-10 text-[150px] leading-none pointer-events-none">🎯</div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-8 border-l-4 border-l-brandTeal">
+                <h3 class="text-xl font-black text-brandBlue mb-4 flex items-center gap-2">🛑 Filas</h3>
+                <ul class="space-y-3 text-gray-700">
+                    <li class="flex items-start gap-2"><strong>⏱️</strong> Um mundo sem filas economiza TEMPO.</li>
+                    <li class="flex items-start gap-2"><strong>🌊</strong> Um mundo sem filas aumenta o FLUXO e a CONSTÂNCIA.</li>
+                    <li class="flex items-start gap-2"><strong>📊</strong> Em um mundo sem filas, os RESULTADOS, o GANHO e o GASTO são mais PREVISÍVEIS. Previsibilidade demonstra uma empresa SEGURA!</li>
+                </ul>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-red-50 p-6 rounded-2xl border border-red-100">
+                    <h3 class="font-black text-red-800 text-lg mb-3">🚫 Sistema Empurrado</h3>
+                    <p class="text-sm text-red-900 mb-2">O sistema empurrado é quando você se preocupa em finalizar a sua tarefa/cartão para poder <strong>empurrar</strong> para o próximo cartão/pessoa.</p>
+                    <p class="text-sm text-red-900 mb-2">A ordem do sistema empurrado é da esquerda para a direita.</p>
+                    <p class="text-sm text-red-900">A primeira vista isso não é um problema, mas se tornará! Pois assim, alguma coluna/setor terá um gargalo e ficará com muitas tarefas pendentes. Assim, atrapalhando o fluxo de trabalho.</p>
+                </div>
+                <div class="bg-brandTealLight p-6 rounded-2xl border border-teal-200">
+                    <h3 class="font-black text-brandTeal text-lg mb-3">✅ Sistema Puxado (A Proposta)</h3>
+                    <p class="text-sm text-teal-900 mb-2">O sistema puxado é a proposta do Kanban. No método puxado quem dita quando um cartão/tarefa será passado de uma coluna para a outra é quem está responsável pela coluna do lado <strong>direito</strong>.</p>
+                    <p class="text-sm text-teal-900 mb-2">A esquerda não fica empurrando cartões/tarefas para a direita, e sim a direita que puxa os cartões/tarefas conforme libera o espaço que foi definido em sua coluna (obedecendo a capacidade geral de produção).</p>
+                    <p class="text-sm text-teal-900 mb-2">Puxa o cartão que estiver pronto à esquerda.</p>
+                    <p class="text-sm text-teal-900">A tarefa só se move no fluxo quando tem alguém para dar andamento a ela na próxima etapa.</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-8">
+                <h3 class="text-xl font-black text-brandBlue mb-4">📖 Definições</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                        <h4 class="font-bold text-brandBlue">Kanban</h4>
+                        <p class="text-sm text-gray-600 mt-1">Significa "Cartão Visual". É o elemento físico ou digital que sinaliza alguma coisa dentro do fluxo. Ele atua como um mensageiro visual que representa um item de trabalho (uma demanda) e ajuda a equipe a entender rapidamente o que precisa ser feito, quem está fazendo e em qual etapa o trabalho se encontra.</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                        <h4 class="font-bold text-brandBlue">Sistema Kanban</h4>
+                        <p class="text-sm text-gray-600 mt-1">Se refere ao Sistema Puxado. Trabalha com o mínimo de desperdício ao garantir que uma nova tarefa só seja iniciada quando há capacidade disponível. Ele utiliza limites numéricos (WIP) para controlar o fluxo e garantir que o foco seja em terminar o que já foi começado antes de puxar algo novo.</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                        <h4 class="font-bold text-brandBlue">Método Kanban</h4>
+                        <p class="text-sm text-gray-600 mt-1">Engloba os dois métodos anteriores. O Método Kanban foca em trazer melhoria contínua para os processos. Além do Sistema puxado, traz alguns princípios, valores, boas práticas, estratégias e diretrizes de implementação. Não importa o tamanho da empresa. A proposta é para que as equipes visualizem bem o fluxo que já seguem e que vá melhorando consecutivamente.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent my-10"></div>
+
+            <div class="mb-8">
+                <h3 class="text-xl font-black text-brandBlue mb-4 flex items-center gap-2">🧭 Os 4 Princípios fundamentais do Kanban</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <strong class="text-brandTeal">(1) Comece com o que a gente tem hoje!</strong>
+                        <p class="text-sm text-gray-600 mt-1">Ou seja, qual o fluxo que a equipe segue? Quais são as etapas do processo? Quais ferramentas a equipe utiliza? E a princípio não precisa modificar nada! Apenas mapeie e otimize o que você já faz hoje.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <strong class="text-brandTeal">(2) Buscar melhorias contínuas:</strong>
+                        <p class="text-sm text-gray-600 mt-1">Concordar em buscar melhorias contínuas e entregar valor ao cliente.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <strong class="text-brandTeal">(3) Respeitar os processos atuais:</strong>
+                        <p class="text-sm text-gray-600 mt-1">Respeitar os processos, papeis, responsabilidades e cargos atuais. O Kanban será moldado para funcionar na empresa e não a empresa mudar sua estrutura atender ao Kanban.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <strong class="text-brandTeal">(4) Incentivar postura de liderança:</strong>
+                        <p class="text-sm text-gray-600 mt-1">Incentivar postura de liderança em todos os níveis. Gestão à vista, uma das marcas do Kanban.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent my-10"></div>
+
+            <div class="mb-8">
+                <h3 class="text-xl font-black text-brandBlue mb-4 flex items-center gap-2">🛠️ As 6 Práticas gerais do Kanban</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <strong class="text-brandBlue">(1) Visualize o fluxo de trabalho:</strong>
+                        <p class="text-sm text-gray-600 mt-1">Visualize o fluxo de trabalho com quadros visuais. Isso facilita a análise e identificação de gargalos. É visual e colaborativa.</p>
+                    </div>
+                    <div class="bg-orange-50 p-4 rounded-xl shadow-sm border border-orange-200 relative">
+                        <span class="absolute top-2 right-2 text-xl">❤️</span>
+                        <strong class="text-accentOrange block mb-1">(2) Limite o trabalho em progresso (WIP):</strong>
+                        <ul class="text-xs text-orange-900 mt-2 list-disc pl-4 space-y-1">
+                            <li>Wip = Trabalho em progresso.</li>
+                            <li>O Wip é uma restrição numérica nas colunas dos quadros ex: A fazeres (3)</li>
+                            <li>Normalmente esse número segue a seguinte regra: <strong>Wip = (número de pessoas na etapa) + 1</strong></li>
+                            <li>Esse número pode ser ajustado com o tempo. Saber limitar o Wip é peça fundamental do Kanban.</li>
+                            <li>Se tem muita gente ociosa, o Wip está baixo, se tem muitas tarefas demorando para sair, é sinal que o Wip está alto.</li>
+                            <li>O wip é o coração do Kanban. Sem ele não existe sistema puxado.</li>
+                            <li>O WIP é o maior responsável por evitar/eliminar as filas em um fluxo de trabalho.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <strong class="text-brandBlue">(3) Gerencie o fluxo de Trabalho:</strong>
+                        <p class="text-sm text-gray-600 mt-1">É tendo um fluxo contínuo que o Kanban consegue agregar valor ao cliente. Sem fila e sem disperdício de recursos.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <strong class="text-brandBlue">(4) Ter explícitos as Políticas do Processo:</strong>
+                        <p class="text-sm text-gray-600 mt-1">Definir tudo explicitamente, de uma forma que melhore o andamento e o fluxo de trabalho. (Ex: A equipe define que cartões vermelhos são pra tarefas urgentes.)</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-blue-200">
+                        <strong class="text-brandBlue">(5) Implementar Ciclos de Feedback (Cadências):</strong>
+                        <p class="text-sm text-gray-700 mt-1">Fazer reuniões regulares (o "batimento cardíaco" do método) para alinhar a equipe e o processo:</p>
+                        <ul class="text-xs text-blue-900 mt-2 list-disc pl-4 space-y-1">
+                            <li><strong>Reuniões Diárias (Daily):</strong> Encontro rápido focado no fluxo. A equipe "lê" o quadro da direita para a esquerda para identificar gargalos e ajudar a destravar cartões bloqueados. Não é para cobrar status individual!</li>
+                            <li><strong>Lições Aprendidas (Retrospectiva):</strong> Pausa periódica para refletir. A equipe debate o que deu certo, o que deu errado e como o processo pode ser melhorado no próximo ciclo de trabalho.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-blue-200">
+                        <strong class="text-brandBlue">(6) Melhorar de forma colaborativa e experimental (Kaizen):</strong>
+                        <p class="text-sm text-gray-700 mt-1">A essência do Kanban é reconhecer que o processo nunca está "perfeito". A equipe deve trabalhar junta para evoluir constantemente:</p>
+                        <ul class="text-xs text-blue-900 mt-2 list-disc pl-4 space-y-1">
+                            <li><strong>Kaizen (Melhoria Contínua):</strong> Uma cultura onde todos buscam identificar e eliminar pequenos desperdícios no dia a dia.</li>
+                            <li><strong>Evolução, não Revolução:</strong> Grandes mudanças geram medo e resistência. O Kanban foca em <em>pequenos experimentos</em> seguros (Ex: "Vamos testar diminuir o WIP para 2 nesta semana e ver se o fluxo melhora?").</li>
+                            <li><strong>Método Científico:</strong> A equipe levanta uma hipótese, testa na prática e analisa as métricas. Se der certo, a mudança vira a nova regra. Se der errado, reverte-se a mudança, sem culpas!</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent my-10"></div>
+
+            <div class="mb-8">
+                <h2 class="text-2xl font-black text-brandBlue mb-6">🚀 Métricas e Classes de Serviço</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                        <h4 class="font-bold text-brandTeal border-b pb-2 mb-3">📊 Métricas Essenciais</h4>
+                        <ul class="space-y-3 text-sm text-gray-700">
+                            <li><strong>Lead Time:</strong> Mede o tempo desde a criação do cartão até a finalização.</li>
+                            <li><strong>Cycle Time:</strong> Ignora o tempo de espera no backlog. Mede apenas o tempo trabalhando na tarefa.</li>
+                            <li><strong>Throughput:</strong> Taxa de entrega (Ex: 15 cartões/semana).</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                        <h4 class="font-bold text-brandTeal border-b pb-2 mb-3">🏷️ Classes de Serviço</h4>
+                        <p class="text-sm text-gray-700 mb-2">Método prático para priorizar tarefas de acordo com urgência.</p>
+                        <ul class="space-y-2 text-sm text-gray-700 list-disc pl-4">
+                            <li><strong>Expedite (Urgente):</strong> Exigem ação imediata da equipe (Ex: Cartão Vermelho).</li>
+                            <li><strong>Standard (Padrão):</strong> Seguem prazos e rotinas normais.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <section id="view-kanban-simulador" class="hidden-view">
+            <header class="mb-6">
+                <h2 class="text-2xl font-black text-brandBlue mb-2">Simulador: Sistema Puxado e WIP</h2>
+                <p class="text-gray-600 bg-white p-5 rounded-xl border border-gray-200">
+                    Clique, segure e <strong>arraste</strong> os cartões entre as colunas. As etapas centrais têm limites de WIP para forçar o sistema a ser puxado.
+                </p>
+            </header>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-8">
+                
+                <div class="mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div class="flex justify-between text-xs font-bold text-gray-500 mb-2">
+                        <span>Progresso do Fluxo</span>
+                        <span id="metric-text">0% Concluído</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="metric-bar" class="bg-brandTeal h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 pb-6 border-b border-gray-100">
+                    <div>
+                        <h3 class="font-bold text-brandBlue">Backlog de Demandas</h3>
+                    </div>
+                    <div class="flex gap-2">
+                        <!-- <button onclick="resetBoard()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-sm">🔄 Resetar</button> -->
+                        <button onclick="openModal()" class="bg-brandTeal hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow">➕ Novo Cartão</button>
+                    </div>
+                </div>
+
+                <div class="board-container">
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 board-grid" id="kanban-board">
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+    </div>
+
+    <div id="wip-toast" class="fixed bottom-5 right-5 bg-accentRed text-white px-6 py-4 rounded-xl shadow-2xl font-bold max-w-sm hidden border border-red-700 z-50">
+        <div class="text-lg">🚨 Alerta de WIP!</div>
+        <div class="text-xs font-normal mt-1 text-red-100">O limite numérico dessa coluna foi atingido. Resolva os cartões em andamento para liberar o fluxo!</div>
+    </div>
+
+    <div id="new-task-modal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <h3 class="text-xl font-black text-brandBlue mb-2">➕ Criar Novo Cartão</h3>
+            <p class="text-xs text-gray-500 mb-4">Digite qual será a sua nova tarefa ou tópico de estudo.</p>
+            
+            <input type="text" id="task-input-text" placeholder="Ex: Resumir o módulo 3 do curso..." class="w-full border border-gray-300 rounded-xl px-4 py-3 mb-5 focus:outline-none focus:ring-2 focus:ring-brandTeal text-sm text-gray-700">
+            
+            <div class="flex justify-end gap-3">
+                <button onclick="closeModal()" class="px-5 py-2.5 text-gray-600 hover:bg-gray-100 rounded-xl font-bold text-sm transition">Cancelar</button>
+                <button onclick="addCustomTask()" class="bg-brandTeal hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition">Salvar Cartão</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-task-modal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <h3 class="text-xl font-black text-brandBlue mb-2">✏️ Editar Cartão</h3>
+            <input type="hidden" id="edit-task-id">
+            <input type="text" id="edit-task-text" class="w-full border border-gray-300 rounded-xl px-4 py-3 mb-5 focus:outline-none focus:ring-2 focus:ring-brandTeal text-sm text-gray-700">
+            <div class="flex justify-end gap-3">
+                <button onclick="closeEditModal()" class="px-5 py-2.5 text-gray-600 hover:bg-gray-100 rounded-xl font-bold text-sm transition">Cancelar</button>
+                <button onclick="saveEditTask()" class="bg-brandTeal hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="delete-task-modal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <h3 class="text-xl font-black text-red-600 mb-2">🗑️ Excluir Cartão</h3>
+            <p class="text-sm text-gray-600 mb-5">Tem certeza que deseja excluir este cartão? Essa ação não pode ser desfeita.</p>
+            <input type="hidden" id="delete-task-id">
+            <div class="flex justify-end gap-3">
+                <button onclick="closeDeleteModal()" class="px-5 py-2.5 text-gray-600 hover:bg-gray-100 rounded-xl font-bold text-sm transition">Cancelar</button>
+                <button onclick="confirmDeleteTask()" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition">Sim, Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-col-modal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <h3 class="text-xl font-black text-brandBlue mb-2">🏷️ Renomear Coluna</h3>
+            <input type="hidden" id="edit-col-id">
+            <input type="text" id="edit-col-text" class="w-full border border-gray-300 rounded-xl px-4 py-3 mb-5 focus:outline-none focus:ring-2 focus:ring-brandTeal text-sm text-gray-700">
+            <div class="flex justify-end gap-3">
+                <button onclick="closeEditColModal()" class="px-5 py-2.5 text-gray-600 hover:bg-gray-100 rounded-xl font-bold text-sm transition">Cancelar</button>
+                <button onclick="saveEditCol()" class="bg-brandTeal hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // NAVEGAÇÃO
+        function switchView(viewId) {
+            const tabs = ['inicio', 'scrum', 'kanban-guia', 'kanban-simulador'];
+            tabs.forEach(t => {
+                const tabBtn = document.getElementById(`tab-${t}`);
+                if (t === viewId) {
+                    tabBtn.classList.add('active');
+                    document.getElementById(`view-${t}`).classList.remove('hidden-view');
+                    document.getElementById(`view-${t}`).classList.add('active-view');
+                } else {
+                    tabBtn.classList.remove('active');
+                    document.getElementById(`view-${t}`).classList.remove('active-view');
+                    document.getElementById(`view-${t}`).classList.add('hidden-view');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // LÓGICA DO KANBAN INTERATIVO
+        const defaultTasks = [
+            { id: 101, title: 'Revisar fluxo de pagamento', createdAt: 'Padrão', stage: 'todo' },
+            { id: 102, title: 'Ajustar layout da página', createdAt: 'Padrão', stage: 'analysis' }
+        ];
+
+        // NOVA LÓGICA: Colunas Dinâmicas (Permite renomear e mudar o WIP)
+        const defaultColumns = [
+            { id: 'todo', name: 'A Fazer', wip: 0 }, // 0 = Sem limite (Infinito)
+            { id: 'analysis', name: 'Análise', wip: 2 },
+            { id: 'dev', name: 'Desenv.', wip: 2 },
+            { id: 'test', name: 'Testes', wip: 0 },
+            { id: 'done', name: 'Concluído', wip: 0 }
+        ];
+
+        let tasks = JSON.parse(localStorage.getItem('kanban_tasks')) || defaultTasks;
+        let columns = JSON.parse(localStorage.getItem('kanban_columns')) || defaultColumns;
+        let idCounter = parseInt(localStorage.getItem('kanban_counter')) || 103;
+
+        function saveTasks() {
+            localStorage.setItem('kanban_tasks', JSON.stringify(tasks));
+            localStorage.setItem('kanban_counter', idCounter.toString());
+        }
+
+        function saveColumns() {
+            localStorage.setItem('kanban_columns', JSON.stringify(columns));
+        }
+
+        function resetBoard() {
+            tasks = [...defaultTasks];
+            columns = JSON.parse(JSON.stringify(defaultColumns));
+            idCounter = 103;
+            saveTasks();
+            saveColumns();
+            renderKanbanBoard();
+        }
+
+        function triggerWipAlert(stage) {
+            const colContainer = document.getElementById(`container-${stage}`);
+            colContainer.classList.add('wip-alert');
+            document.getElementById('wip-toast').classList.remove('hidden');
+            setTimeout(() => colContainer.classList.remove('wip-alert'), 500);
+            setTimeout(() => document.getElementById('wip-toast').classList.add('hidden'), 3000);
+        }
+
+        // --- CONTROLE DE COLUNAS E WIP ---
+        function changeWip(colId, delta) {
+            const col = columns.find(c => c.id === colId);
+            if (col) {
+                col.wip += delta;
+                if (col.wip < 0) col.wip = 0; // Não deixa ficar negativo
+                saveColumns();
+                renderKanbanBoard();
+            }
+        }
+
+        function openEditColModal(colId) {
+            const col = columns.find(c => c.id === colId);
+            document.getElementById('edit-col-id').value = col.id;
+            document.getElementById('edit-col-text').value = col.name;
+            document.getElementById('edit-col-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('edit-col-text').focus(), 100);
+        }
+        function closeEditColModal() { document.getElementById('edit-col-modal').classList.add('hidden'); }
+        function saveEditCol() {
+            const id = document.getElementById('edit-col-id').value;
+            const novoNome = document.getElementById('edit-col-text').value.trim();
+            if(novoNome !== "") {
+                const col = columns.find(c => c.id === id);
+                col.name = novoNome;
+                saveColumns();
+                renderKanbanBoard();
+            }
+            closeEditColModal();
+        }
+
+        // --- CONTROLE DOS CARTÕES (MODAIS) ---
+        function openModal() {
+            document.getElementById('new-task-modal').classList.remove('hidden');
+            document.getElementById('task-input-text').value = '';
+            setTimeout(() => document.getElementById('task-input-text').focus(), 100);
+        }
+        function closeModal() { document.getElementById('new-task-modal').classList.add('hidden'); }
+
+        function addCustomTask() {
+            const input = document.getElementById('task-input-text');
+            const taskText = input.value.trim();
+            if (taskText === "") return alert("Por favor, digite uma descrição!");
+            
+            const agora = new Date();
+            const dataFormatada = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+
+            tasks.push({ id: idCounter++, title: taskText, createdAt: dataFormatada, stage: 'todo' });
+            saveTasks();
+            renderKanbanBoard();
+            closeModal();
+        }
+
+        function editTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            document.getElementById('edit-task-id').value = task.id;
+            document.getElementById('edit-task-text').value = task.title;
+            document.getElementById('edit-task-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('edit-task-text').focus(), 100);
+        }
+        function closeEditModal() { document.getElementById('edit-task-modal').classList.add('hidden'); }
+        function saveEditTask() {
+            const id = parseInt(document.getElementById('edit-task-id').value);
+            const novoTexto = document.getElementById('edit-task-text').value.trim();
+            if(novoTexto !== "") {
+                const task = tasks.find(t => t.id === id);
+                task.title = novoTexto;
+                saveTasks();
+                renderKanbanBoard();
+            }
+            closeEditModal();
+        }
+
+        function deleteTask(taskId) {
+            document.getElementById('delete-task-id').value = taskId;
+            document.getElementById('delete-task-modal').classList.remove('hidden');
+        }
+        function closeDeleteModal() { document.getElementById('delete-task-modal').classList.add('hidden'); }
+        function confirmDeleteTask() {
+            const id = parseInt(document.getElementById('delete-task-id').value);
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderKanbanBoard();
+            closeDeleteModal();
+        }
+
+        // --- ARRASTAR E SOLTAR ---
+        function allowDrop(ev) { ev.preventDefault(); ev.currentTarget.classList.add('drag-over'); }
+        function dragLeave(ev) { ev.currentTarget.classList.remove('drag-over'); }
+        function drag(ev, taskId) {
+            ev.dataTransfer.setData("text", taskId);
+            ev.target.classList.add('dragging');
+        }
+        function drop(ev, targetStage) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drag-over');
+            
+            const taskId = parseInt(ev.dataTransfer.getData("text"));
+            const task = tasks.find(t => t.id === taskId);
+            
+            document.querySelectorAll('.task-card').forEach(el => el.classList.remove('dragging'));
+            if (!task || task.stage === targetStage) return;
+
+            // Validação Inteligente do WIP
+            const targetCol = columns.find(c => c.id === targetStage);
+            if (targetCol && targetCol.wip > 0) {
+                const targetCount = tasks.filter(t => t.stage === targetStage).length;
+                if (targetCount >= targetCol.wip) return triggerWipAlert(targetStage); 
+            }
+
+            task.stage = targetStage;
+            saveTasks();
+            renderKanbanBoard();
+        }
+
+   // --- RENDERIZADOR MASTER ---
+        function renderKanbanBoard() {
+            const board = document.getElementById('kanban-board');
+            board.innerHTML = ''; 
+            
+            // 1. Gera as Colunas e os Controles de WIP Dinamicamente
+            columns.forEach(col => {
+                const colCount = tasks.filter(t => t.stage === col.id).length;
+                
+                let wipHtml = '';
+                
+                // NOVA REGRA: Oculta o WIP da coluna 'A Fazer' (todo) e 'Concluído' (done)
+                if(col.id !== 'done' && col.id !== 'todo') {
+                    wipHtml = `
+                        <div class="flex items-center justify-center gap-2 bg-brandTealLight border border-brandTeal/30 rounded py-1 mb-3">
+                            <button onclick="changeWip('${col.id}', -1)" class="text-brandTeal hover:bg-brandTeal hover:text-white px-2 rounded font-bold transition">-</button>
+                            <span class="text-[10px] text-brandTeal font-bold pointer-events-none">WIP: ${col.wip === 0 ? '∞' : col.wip}</span>
+                            <button onclick="changeWip('${col.id}', 1)" class="text-brandTeal hover:bg-brandTeal hover:text-white px-2 rounded font-bold transition">+</button>
+                        </div>
+                    `;
+                }
+
+                const colDiv = document.createElement('div');
+                colDiv.className = "bg-gray-50 p-3 rounded-xl border border-gray-200 flex flex-col";
+                colDiv.id = `container-${col.id}`;
+                colDiv.setAttribute('ondrop', `drop(event, '${col.id}')`);
+                colDiv.setAttribute('ondragover', 'allowDrop(event)');
+                colDiv.setAttribute('ondragleave', 'dragLeave(event)');
+
+                colDiv.innerHTML = `
+                    <div class="flex justify-between items-center mb-1 border-b pb-2">
+                        <span class="font-bold text-brandBlue text-sm cursor-pointer hover:text-brandTeal hover:underline flex items-center gap-1" onclick="openEditColModal('${col.id}')" title="Renomear coluna">
+                            ${col.name} <span class="text-[10px]">✏️</span>
+                        </span>
+                        <span class="${col.id === 'done' ? 'bg-green-200 text-green-800' : 'bg-brandTeal text-white'} text-xs font-bold px-2 py-0.5 rounded-full" id="count-${col.id}">${colCount}</span>
+                    </div>
+                    ${wipHtml}
+                    <div class="kanban-col space-y-3 flex-1" id="col-${col.id}"></div>
+                `;
+                board.appendChild(colDiv);
+            });
+
+            // 2. Coloca os cartões dentro das colunas corretas
+            tasks.forEach(task => {
+                const card = document.createElement('div');
+                card.className = `task-card bg-white p-3 rounded-lg shadow-sm border border-gray-200 text-xs border-l-4 border-l-brandBlue`;
+                card.draggable = true;
+                card.ondragstart = (e) => drag(e, task.id);
+                card.ondragend = (e) => e.target.classList.remove('dragging');
+                
+                const dataExibicao = task.createdAt ? task.createdAt : '';
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start text-[9px] text-gray-400 mb-2">
+                        <span class="font-medium text-gray-500">${dataExibicao}</span>
+                        <div class="flex gap-2">
+                            <button onclick="editTask(${task.id})" class="cursor-pointer hover:text-brandBlue transition" title="Editar">✏️</button>
+                            <button onclick="deleteTask(${task.id})" class="cursor-pointer hover:text-red-500 transition" title="Excluir">🗑️</button>
+                        </div>
+                    </div>
+                    <h5 class="font-bold text-gray-800 break-words">${task.title}</h5>
+                `;
+                
+                const colEl = document.getElementById(`col-${task.stage}`);
+                if(colEl) colEl.appendChild(card);
+            });
+
+            // 3. Atualiza a Barra de Progresso Geral
+            let total = tasks.length;
+            let done = tasks.filter(t => t.stage === 'done').length;
+            let percent = total === 0 ? 0 : Math.round((done / total) * 100);
+            document.getElementById('metric-bar').style.width = `${percent}%`;
+            document.getElementById('metric-text').textContent = `${percent}% Concluído`;
+        }
+
+        renderKanbanBoard();
+    </script>
+</body>
+</html>
